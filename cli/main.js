@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { getFirstMatchNameAndLyrics, getNstMatchNameAndLyrics, yieldNameAndSubpath } from "./index.js"
+import { getFirstMatchNameAndLyrics, getNstMatchNameAndLyrics, yieldNameAndSubpath } from "../src/index.js"
 
 import { argv } from 'node:process';
 import { ArgumentParser } from 'argparse';
@@ -50,4 +50,5 @@ if (listNames || listNamesWithNumbers) {
 } else {
   waitForNameAndLyrics(getFirstMatchNameAndLyrics(songname));
 }
+
 
