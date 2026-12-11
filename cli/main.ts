@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { getFirstMatchNameAndLyrics, getNstMatchNameAndLyrics, yieldNameAndSubpath } from "../src/index.js"
+import { getFirstMatchNameAndLyrics, getNstMatchNameAndLyrics, yieldNameAndSubpath } from "../src/index.ts"
+import type {NamedLyrics} from "../src/index.ts"
 
 import { argv } from 'node:process';
 import { ArgumentParser } from 'argparse';
@@ -24,7 +25,7 @@ const listNamesWithNumbers = options.nums;
 const nth = options.nth;
 const songname = options.song;
 
-const waitForNameAndLyrics = it =>
+const waitForNameAndLyrics = (it: Promise<NamedLyrics>) =>
   it.then(nameAndLyrics => {
     console.log(nameAndLyrics.name);
   
@@ -33,12 +34,12 @@ const waitForNameAndLyrics = it =>
       console.log('');  // print a newline
       console.log(ls.join('\n'));
     } else console.log(ls);
-  }).catch( e => console.error(e) );
+  }).catch( (e: Error) => console.error(e) );
 
 if (listNames || listNamesWithNumbers) {
-  let log = name => console.log(name);
+  let log = (name: string) => console.log(name);
   let num = 1;
-  if (listNamesWithNumbers) log = name => {
+  if (listNamesWithNumbers) log = (name: string) => {
     console.log(num, name);
     num++;
   }

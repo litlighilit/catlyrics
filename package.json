@@ -21,14 +21,19 @@
   "license": "MIT",
   "author": "litlighilit",
   "type": "module",
-  "main": "src/index.js",
+  "main": "src/index.ts",
   "bin": {
-    "catlyrics": "cli/main.js"
+    "catlyrics": "cli/main.ts"
   },
   "scripts": {},
   "dependencies": {
     "argparse": "^2.0.1",
     "commander": "^14.0.2",
     "node-html-parser": "^7.0.1"
+  },
+  "devDependencies": {
+    "@types/argparse": "^2.0.17",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   }
 }

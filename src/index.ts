@@ -4,26 +4,21 @@ import { parse } from "node-html-parser";
 import assert from "node:assert";
 
 const BaseUrl = 'https://lyrics.net.cn'
-function chkString(s) {
-    const typ = typeof(s)
-    if (typ !== 'string')
-        throw new TypeError(`a string expected, but got ${s}: ${typ}`);
-}
 
 
-function htmlStructChanged(dest) {
+function htmlStructChanged(dest: string): never {
     const msg = `fail to extract ${dest} from page, need to update used CSS selector`
     //console.assert(false, );
-    throw new assert.AssertionError(msg);
+    throw new assert.AssertionError({message: msg});
 }
 
 class NotImplementedError extends TypeError {}
 
-function notImpl(msg) {
+function notImpl(msg: string): never {
     throw new NotImplementedError(msg);
 }
 
-async function getFromSubpath(subpath) {
+async function getFromSubpath(subpath: string): Promise<string[]> {
     const lyricsPageUrl = BaseUrl + subpath;
     const lyricsResponse = await fetch(lyricsPageUrl);
     const lyricsHtml = await lyricsResponse.text();
@@ -32,10 +27,9 @@ async function getFromSubpath(subpath) {
 
     // extract from page
     const lyricsContent = lyricsDoc.querySelector('.lyrics_main');
-    if (!lyricsContent) {
-        htmlStructChanged('lyrics');
-    }
+    if (lyricsContent===null) htmlStructChanged('lyrics');
     const interpLyricsHref = lyricsContent.lastElementChild;
+    if (interpLyricsHref===undefined) htmlStructChanged('lyrics last');
     if (interpLyricsHref.tagName === 'A' && interpLyricsHref.text === "查看歌词解读")
         lyricsContent.removeChild(interpLyricsHref)
 
@@ -48,7 +42,9 @@ async function getFromSubpath(subpath) {
             else {
                 for (const sub of i.children) {
                     if (sub.tagName === "RUBY") {
-                        text += sub.firstChild.text;
+                        let child = sub.firstChild;
+                        if (child === undefined) htmlStructChanged("lyrics ruby");
+                        text += child.text;
                         // next shall be <rt>
                     } else {
                         notImpl("");
@@ -65,22 +61,20 @@ async function getFromSubpath(subpath) {
 
 //const getFromId = async (id) => await getFromSubpath(`/lyrics/${id}`);
 
-function notFound() {
+function notFound(): never {
     throw new Error('failed to find such a song');
 }
 
-/**
- * returns a object
- * @param {string} name 
- * @param {string[]} lyrics 
- */
-function mkRes(name, lyrics) {
+export type NamedLyrics = {name: string, lyrics: string[]};
+
+function mkRes(name: string, lyrics: string[]): NamedLyrics {
     return {name: name, lyrics: lyrics};
 }
 
+export type NamedSubpath = {name: string, subpath: string};
+
 export
-async function* yieldNameAndSubpath(songname) {
-    chkString(songname);
+async function* yieldNameAndSubpath(songname: string): AsyncGenerator<NamedSubpath> {
     const searchUrl = `${BaseUrl}/search/?q=${encodeURIComponent(songname)}`;
     // fetch webpage
     const response = await fetch(searchUrl);
@@ -99,29 +93,27 @@ async function* yieldNameAndSubpath(songname) {
 	    break;
         }
     }
-    if (!destPreDiv) {
-        notFound();
-    }
+    if (destPreDiv === null) notFound();
     // extract URL
     const lyricsPageLinks = destPreDiv.nextElementSibling;
+    if (lyricsPageLinks === null) htmlStructChanged("lyrics link");
 
     for(const i of lyricsPageLinks.children) {
         if (i.tagName !== 'A')
             htmlStructChanged("song name");
         const href = i.getAttribute('href');
-        chkString(href);
+        if (href === undefined) htmlStructChanged("lyrics a href");
         yield {name: i.text, subpath: href};
 
     }
 }
 
 /**
- * @param {string} songname
  * @param {integer} n: starting from 1
  */
 export
-async function getNstMatchNameAndLyrics(songname, n) {
-    let item;
+async function getNstMatchNameAndLyrics(songname: string, n: number): Promise<NamedLyrics> {
+    let item = null;
     let itor = yieldNameAndSubpath(songname);
     assert(n>0, "starting from 1");
     for (let ord = 0; ord < n; ord++) {
@@ -132,24 +124,19 @@ async function getNstMatchNameAndLyrics(songname, n) {
 	throw new RangeError(`only ${ord} lyrics found, but expected ${n}`)
       }
     }
+    if (item === null) notFound();
     const val = item.value;
     return mkRes(val.name, await getFromSubpath(val.subpath));
 }
 
-/**
- * @param {string} songname
- */
 export
-async function getFirstMatchNameAndLyrics(songname) {
+async function getFirstMatchNameAndLyrics(songname: string) {
     return await getNstMatchNameAndLyrics(songname, 1);
 }
 
-/**
- * @param {string} songname
- */
 export
-async function* yieldNameAndLyrics(songname) {
+async function* yieldNameAndLyrics(songname: string): AsyncGenerator<NamedLyrics> {
     for await (const val of yieldNameAndSubpath(songname)) {
-        yield mkRes(val.name, await getFromSubpath(val.href));
+        yield mkRes(val.name, await getFromSubpath(val.subpath));
     }
 }
