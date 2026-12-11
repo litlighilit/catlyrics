@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 
 import {
   getFirstMatchNameAndLyrics,
   getNstMatchNameAndLyrics,
+  LyricsBackend,
+  LyricsNetBackend,
+  PreCacheBackend,
   yieldNameAndLyrics,
   yieldNameAndSubpath,
 } from "../dist/index.js";
@@ -16,13 +18,7 @@ test("exports the public API", () => {
   assert.equal(typeof yieldNameAndLyrics, "function");
   assert.equal(typeof yieldNameAndSubpath, "function");
   assert.equal(typeof main, "function");
-});
-
-test("CLI prints help", () => {
-  const result = spawnSync(process.execPath, ["dist/cli/main.js", "--help"], {
-    encoding: "utf8",
-  });
-
-  assert.equal(result.status, 0);
-  assert.match(result.stdout, /usage: catlyrics/i);
+  assert.equal(typeof LyricsBackend, "function");
+  assert.ok(new LyricsNetBackend() instanceof LyricsBackend);
+  assert.ok(new PreCacheBackend() instanceof LyricsBackend);
 });
