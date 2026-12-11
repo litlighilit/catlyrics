@@ -16,9 +16,14 @@ or after `npm i -g catlyrics`:
 
 ```shell
 $ catlyrics [args...] SONG_NAME
+# equivalent to:
+$ catlyrics search [args...] SONG_NAME
 ```
 
 > use `-h` cli flag to see all available args
+
+`catlyrics save-pre` saves the lyrics from the previous printed result into the
+pre cache. It is available while the `pre` backend is in the lookup meta path (default).
 
 ## API
 - ref [`./AGENTS.md`](./AGENTS.md) for details
